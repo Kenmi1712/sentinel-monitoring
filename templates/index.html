@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel Download Dashboard</title>
+    
+    <link rel="stylesheet" href="{{ url_prefix }}/static/lib/ol.css">
+    <link rel="stylesheet" href="{{ url_prefix }}/static/css/style.css">
+    <link rel="stylesheet" href="{{ url_prefix }}/static/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1><i class="fas fa-satellite"></i> Sentinel Download Dashboard</h1>
+            </div>
+        </header>
+
+        <!-- Cache Status Bar -->
+        <div class="cache-status-bar" id="cache-status-bar" style="display: none;">
+            <div class="cache-status-content">
+                <i class="fas fa-sync-alt fa-spin"></i>
+                <span id="cache-status-text">Updating database cache...</span>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <div class="control-section">
+                <label class="control-label">Select Satellite</label>
+                <div class="button-group">
+                    <button class="btn-satellite" data-satellite="SENTINEL-1">
+                        <i class="fas fa-satellite-dish"></i> Sentinel-1
+                    </button>
+                    <button class="btn-satellite active" data-satellite="SENTINEL-2">
+                        <i class="fas fa-satellite"></i> Sentinel-2
+                    </button>
+                    <button class="btn-satellite" data-satellite="AWIFS">
+                        <i class="fas fa-globe-asia"></i> AWiFS
+                    </button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <label class="control-label">From Date</label>
+                <input type="date" id="from-date" class="date-input">
+            </div>
+
+            <div class="control-section">
+                <label class="control-label">To Date</label>
+                <input type="date" id="to-date" class="date-input">
+            </div>
+
+            <div class="control-section">
+                <button id="search-btn" class="btn-search">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left Side: Map/Chart with Tabs -->
+            <div class="map-section">
+                <!-- Tab Navigation -->
+                <div class="tab-navigation">
+                    <button class="tab-btn active" data-tab="map-tab">
+                        <i class="fas fa-map"></i> Map View
+                    </button>
+                    <button class="tab-btn" data-tab="chart-tab">
+                        <i class="fas fa-chart-line"></i> Chart View
+                    </button>
+                </div>
+
+                <!-- Map Tab Content -->
+                <div id="map-tab" class="tab-content active">
+                    <div class="map-controls">
+                        <h3><i class="fas fa-map"></i> Geographic Coverage</h3>
+                        <div class="filter-controls">
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="status-filter" value="Completed" checked>
+                                <span class="checkmark completed"></span> Completed
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="status-filter" value="Failed" checked>
+                                <span class="checkmark failed"></span> Failed
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="status-filter" value="Downloading" checked>
+                                <span class="checkmark downloading"></span> Downloading
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="status-filter" value="Pending" checked>
+                                <span class="checkmark pending"></span> Pending
+                            </label>
+                        </div>
+                    </div>
+                    <div id="map" class="map-container"></div>
+                </div>
+
+                <!-- Chart Tab Content -->
+                <div id="chart-tab" class="tab-content">
+                    <div class="chart-controls">
+                        <h3><i class="fas fa-chart-line"></i> Date-wise Statistics</h3>
+                        <div class="chart-options">
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="chart-filter" value="downloaded" checked>
+                                <span class="checkmark-chart downloaded-line"></span> Downloaded
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="chart-filter" value="processed" checked>
+                                <span class="checkmark-chart processed-line"></span> Processed (Files)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="chart-filter" value="database" checked>
+                                <span class="checkmark-chart database-line"></span> Database (FastDB)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="statsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Statistics -->
+            <div class="stats-section">
+                <h3><i class="fas fa-chart-bar"></i> Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card total">
+                        <div class="stat-icon"><i class="fas fa-database"></i></div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="stat-total">0</div>
+                            <div class="stat-label">Total Products</div>
+                        </div>
+                    </div>
+                    <div class="stat-card downloaded">
+                        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="stat-downloaded">0</div>
+                            <div class="stat-label">Downloaded</div>
+                        </div>
+                    </div>
+                    <div class="stat-card failed">
+                        <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="stat-failed">0</div>
+                            <div class="stat-label">Failed</div>
+                        </div>
+                    </div>
+                    <div class="stat-card downloading">
+                        <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="stat-downloading">0</div>
+                            <div class="stat-label">Downloading</div>
+                        </div>
+                    </div>
+                    <div class="stat-card pending">
+                        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="stat-pending">0</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-section">
+            <div class="table-header">
+                <h3><i class="fas fa-table"></i> Product Details</h3>
+                <div class="table-controls">
+                    <input type="text" id="table-search" class="search-input" placeholder="Search products...">
+                    <button id="refresh-cache-btn" class="btn-refresh" title="Refresh Database Cache">
+                        <i class="fas fa-sync-alt"></i> Refresh Cache
+                    </button>
+                    <button id="export-btn" class="btn-export">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table id="products-table">
+                    <thead id="table-head">
+                        <!-- Dynamic headers filled by JavaScript -->
+                    </thead>
+                    <tbody id="table-body">
+                        <tr class="no-data">
+                            <td colspan="11">
+                                <i class="fas fa-info-circle"></i> 
+                                Please select dates and click search to view data
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination">
+                <button id="prev-page" class="btn-page" disabled>
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+                <span id="page-info">Page 1 of 1</span>
+                <button id="next-page" class="btn-page" disabled>
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+            <p>Loading data...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_prefix }}/static/lib/ol.js"></script>
+    <script src="{{ url_prefix }}/static/js/chart.js"></script>
+    <script src="{{ url_prefix }}/static/js/main.js"></script>
+</body>
+</html>
